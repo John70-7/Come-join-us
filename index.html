@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SS3 WAEC: Professional Lesson Portal</title>
+    <style>
+        :root { --primary: #007bff; --teacher: #dc3545; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Login Screen */
+        #login-gate { margin: auto; padding: 40px; background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        
+        /* Nav Bar - Hidden at start */
+        nav { background: #333; color: white; padding: 15px; display: flex; justify-content: space-around; align-items: center; }
+        nav a { color: white; text-decoration: none; font-weight: bold; cursor: pointer; }
+        .hidden { display: none; }
+        
+        /* Dashboard Layout */
+        .content { flex: 1; padding: 20px; text-align: center; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 600px; margin: 20px auto; }
+        
+        /* Message/Video Boxes */
+        #msg-list { background: #f9f9f9; height: 150px; overflow-y: auto; text-align: left; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px; }
+        #video-box { width: 100%; height: 300px; background: #000; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+
+        input, select, button { padding: 12px; margin: 10px 0; width: 100%; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="login-gate">
+        <h1>🎓 WAEC Portal</h1>
+        <p>Enter your details to join the classroom</p>
+        <input type="text" id="uName" placeholder="Your Full Name">
+        <select id="uRole">
+            <option value="student">I am a Student</option>
+            <option value="teacher">I am a Teacher</option>
+        </select>
+        <button onclick="startPortal()">Login to Portal</button>
+    </div>
+
+    <div id="dashboard" class="hidden" style="height: 100%; display: flex; flex-direction: column;">
+        <nav>
+            <span id="nav-user">User</span>
+            <a onclick="showTab('home')">Home & Messages</a>
+            <a onclick="showTab('live')">Join Live</a>
+            <a onclick="showTab('syllabus')">Syllabus</a>
+            <a onclick="location.reload()" style="color: #ff4d4d;">Logout</a>
+        </nav>
+
+        <div class="content">
+            <div id="tab-home" class="card">
+                <h2>📢 Class Message Board</h2>
+                <div id="msg-list">
+                    <p><i>System: Welcome to the WAEC lesson updates.</i></p>
+                </div>
+                
+                <input type="text" id="chatInput" placeholder="Type a message or question...">
+                <button onclick="sendMessage()">Post Message 💬</button>
+            </div>
+
+            <div id="tab-live" class="card hidden">
+                <h2>📹 Live Session</h2>
+                <div id="video-box">
+                    <video id="camFeed" autoplay playsinline></video>
+                    <p id="placeholder">Waiting for teacher...</p>
+                </div>
+                
+                <div id="teacher-ui" class="hidden" style="margin-top: 15px;">
+                    <button onclick="goLive()" style="background: var(--teacher);">🔴 START VIDEO TEACHING</button>
+                </div>
+                <div id="student-ui" class="hidden">
+                    <p>🔔 Students: You will hear the teacher once they go live.</p>
+                </div>
+            </div>
+
+            <div id="tab-syllabus" class="card hidden">
+                <h2>📚 SS3 WAEC Syllabus</h2>
+                <ul style="text-align: left;">
+                    <li><b>Mathematics:</b> Algebra, Trigonometry, Calculus.</li>
+                    <li><b>English:</b> Oral English, Essay Writing.</li>
+                    <li><b>Biology:</b> Genetics and Evolution.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = { name: "", role: "" };
+
+        function startPortal() {
+            const name = document.getElementById('uName').value;
+            const role = document.getElementById('uRole').value;
+            if(!name) return alert("Please enter your name!");
+
+            currentUser = { name, role };
+            document.getElementById('login-gate').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('nav-user').innerText = `👤 ${name} (${role})`;
+
+            // Setup role-specific views
+            if(role === 'teacher') {
+                document.getElementById('teacher-ui').classList.remove('hidden');
+            } else {
+                document.getElementById('student-ui').classList.remove('hidden');
+            }
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+        }
+
+        function sendMessage() {
+            const txt = document.getElementById('chatInput').value;
+            if(txt) {
+                const list = document.getElementById('msg-list');
+                const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                list.innerHTML += `<p><b>${currentUser.name} (${currentUser.role}):</b> ${txt} <small style="color:#999">[${time}]</small></p>`;
+                document.getElementById('chatInput').value = "";
+                list.scrollTop = list.scrollHeight;
+            }
+        }
+
+        async function goLive() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                document.getElementById('camFeed').srcObject = stream;
+                document.getElementById('placeholder').style.display = 'none';
+                alert("You are now live! Students can see you if they are on the Live tab.");
+            } catch (err) {
+                alert("Camera access denied!");
+            }
+        }
+    </script>
+</body>
+</html>
